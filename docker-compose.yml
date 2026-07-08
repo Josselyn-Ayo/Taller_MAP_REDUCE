@@ -1,0 +1,91 @@
+services:
+  preparador:
+    build: .
+    volumes:
+      - .:/app
+    command: bash -c "./split_entrada.sh"
+
+  mapper1:
+    build: .
+    volumes:
+      - .:/app
+    command: python mapper.py splits/part_00.txt
+    depends_on:
+      - preparador
+
+  mapper2:
+    build: .
+    volumes:
+      - .:/app
+    command: python mapper.py splits/part_01.txt
+    depends_on:
+      - preparador
+
+  mapper3:
+    build: .
+    volumes:
+      - .:/app
+    command: python mapper.py splits/part_02.txt
+    depends_on:
+      - preparador
+
+  mapper4:
+    build: .
+    volumes:
+      - .:/app
+    command: python mapper.py splits/part_03.txt
+    depends_on:
+      - preparador
+
+  combiner1:
+    build: .
+    volumes:
+      - .:/app
+    command: python combiner.py splits/part_00.txt.out
+    depends_on:
+      - mapper1
+
+  combiner2:
+    build: .
+    volumes:
+      - .:/app
+    command: python combiner.py splits/part_01.txt.out
+    depends_on:
+      - mapper2
+
+  combiner3:
+    build: .
+    volumes:
+      - .:/app
+    command: python combiner.py splits/part_02.txt.out
+    depends_on:
+      - mapper3
+
+  combiner4:
+    build: .
+    volumes:
+      - .:/app
+    command: python combiner.py splits/part_03.txt.out
+    depends_on:
+      - mapper4
+
+  reducer:
+    build: .
+    volumes:
+      - .:/app
+    command: python reduce.py
+    depends_on:
+      - combiner1
+      - combiner2
+      - combiner3
+      - combiner4
+
+  report:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app
+    command: python -m http.server 8080
+    depends_on:
+      - reducer
